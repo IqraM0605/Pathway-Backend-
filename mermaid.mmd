@@ -1,0 +1,30 @@
+flowchart TB
+  subgraph FE[Frontend]
+    A[Onboarding form / formData] -->|POST /pathways/predict| B[Backend API]
+    A --> A2[formData fields]
+  end
+
+  subgraph BE[Backend]
+    B --> C[backend/app/routers/pathways.py]
+    C --> D[backend/app/services/pathway_service.py]
+    D --> E[backend/app/ml/engine.py]
+    E --> F{ML model loading}
+    F -->|bundle| G[ultimate_career_engine.pkl]
+    F -->|fallback| H[unified_ai_engine.pkl]
+    F -->|fallback| I[professional_without_experience.pkl]
+    D --> J[Rule-based inference]
+    E --> K[decision_model]
+    E --> L[career_model]
+    E --> M[market_model]
+  end
+
+  subgraph OUTPUT[Output]
+    D --> N[Recommendation cards]
+    N --> O[ResultsPage.jsx]
+  end
+
+  A2 -->|payload| C
+  K -->|abroad/local + confidence| D
+  L -->|salary estimate| D
+  M -->|country market scores| D
+  J -->|career_label + fallback rules| D

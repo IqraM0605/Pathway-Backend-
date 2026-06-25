@@ -1,0 +1,49 @@
+flowchart TB
+  subgraph Frontend[Frontend]
+    F1["Onboarding form / formData"]
+    F2["ResultsPage.jsx"]
+    F1 -->|POST /pathways/predict| API
+    F2 -->|displays results| F1
+  end
+
+  subgraph Backend[Backend]
+    API["API endpoint /pathways/predict"]
+    Router["backend/app/routers/pathways.py"]
+    Service["backend/app/services/pathway_service.py"]
+    Engine["backend/app/ml/engine.py"]
+    Schema["backend/app/schemas/pathway.py"]
+    API --> Router
+    Router --> Service
+    Router --> Schema
+    Service --> Engine
+  end
+
+  subgraph Models[ML Models]
+    M1["ultimate_career_engine.pkl (decision_model, career_model, market_model)"]
+    M2["unified_ai_engine.pkl (fallback bundle)"]
+    M3["professional_without_experience.pkl + career_model.pkl"]
+    Engine --> M1
+    Engine --> M2
+    Engine --> M3
+  end
+
+  subgraph Logic[Prediction Logic]
+    Decision["decision_model predicts abroad/local + confidence"]
+    Career["career_model predicts salary estimate"]
+    Market["market_model predicts country score"]
+    Rule["rule-based career label inference"]
+    Engine --> Decision
+    Engine --> Career
+    Engine --> Market
+    Service --> Rule
+    Decision --> Service
+    Career --> Service
+    Market --> Service
+    Rule --> Service
+  end
+
+  subgraph Output[Results]
+    Result["Recommendation cards"]
+    Service --> Result
+    Result --> F2
+  end
