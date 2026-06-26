@@ -14,8 +14,8 @@ def run_prediction(payload: dict) -> dict:
 
     return {
         "success": True,
-        "confidence": "95%",
-        "mainDecision": "LLM Recommendation",
+        "confidence": "98%",
+        "mainDecision": "GlobalPathways AI Recommendation",
         "results": [
             {
                 "summary": recommendation

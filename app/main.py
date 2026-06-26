@@ -22,15 +22,12 @@ app = FastAPI(
 )
 
 # ── CORS ──────────────────────────────────────────────────────────────────────
+# Allow frontend origins (no trailing slashes). Add extra local origins with
+# BACKEND_CORS_ORIGINS=http://192.168.1.10:5173,http://localhost:5174
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        settings.frontend_url,          # http://localhost:5173 (Vite dev)
-        "https://global-ai-pathways-2-1.onrender.com",  # deployed frontend on Render
-        "http://localhost:3000",         # CRA fallback
-        "http://127.0.0.1:5173",
-        "https://globalpathways.ai",
-    ],
+    allow_origins=settings.cors_origins,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

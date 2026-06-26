@@ -26,7 +26,9 @@ class User(Base):
     # Email verification & password reset
     email_verified = Column(Boolean, default=False, nullable=False)
     verification_code = Column(String(6), nullable=True)   # 6-digit OTP
+    verification_code_created = Column(DateTime(timezone=True), nullable=True)  # OTP creation time for expiry
     reset_code = Column(String(6), nullable=True)          # password-reset OTP
+    reset_code_created = Column(DateTime(timezone=True), nullable=True)  # OTP creation time for expiry
 
     # Resume
     resume_url = Column(String(500), nullable=True)        # local path or cloud URL

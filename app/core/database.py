@@ -1,3 +1,6 @@
+import glob
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from .config import settings
@@ -37,7 +40,25 @@ def get_db():
         db.close()
 
 
+def _apply_sql_migrations() -> None:
+    """Apply raw SQL migrations from the migrations directory."""
+    migrations_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../migrations"))
+    if not os.path.isdir(migrations_dir):
+        return
+
+    for sql_file in sorted(glob.glob(os.path.join(migrations_dir, "*.sql"))):
+        with open(sql_file, encoding="utf-8") as handle:
+            sql = handle.read().strip()
+        if not sql:
+            continue
+
+        with engine.begin() as conn:
+            for statement in [stmt.strip() for stmt in sql.split(";") if stmt.strip()]:
+                conn.exec_driver_sql(statement)
+
+
 def init_db():
-    """Create all tables. Called on app startup."""
+    """Create all tables and apply SQL migrations. Called on app startup."""
     from ..models import user, pathway, job  # noqa: F401
     Base.metadata.create_all(bind=engine)
+    _apply_sql_migrations()

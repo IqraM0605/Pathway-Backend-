@@ -1,3 +1,4 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 from typing import Optional
@@ -5,34 +6,63 @@ from typing import Optional
 
 class Settings(BaseSettings):
     # JWT
-    secret_key: str = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-    algorithm: str = "HS256"
-    access_token_expire_minutes: int = 10080  # 7 days
+    secret_key: str = Field(default="change-me-for-local-dev", env="SECRET_KEY")
+    algorithm: str = Field(default="HS256", env="ALGORITHM")
+    access_token_expire_minutes: int = Field(default=10080, env="ACCESS_TOKEN_EXPIRE_MINUTES")  # 7 days
 
     # PostgreSQL
-    database_url: str = "postgresql://global_ai_database_user:8aXDl8aB6CJD7qgNWroond8dnYK7hxK6@dpg-d7s8b2egvqtc73bu3i80-a/global_ai_database"
+    database_url: str = Field(
+        default="postgresql://postgres:786110@localhost:5432/globalpathways",
+        env="DATABASE_URL",
+    )
 
     # Google OAuth
-    google_client_id: str = ""
-
-    google_client_secret: str = ""
-    google_redirect_uri: str = "https://global-ai-pathways-2.onrender.com/auth/google/callback"
-    frontend_url: str = "https://globalpathways.ai"
+    google_client_id: str = Field(default="", env="GOOGLE_CLIENT_ID")
+    google_client_secret: str = Field(default="", env="GOOGLE_CLIENT_SECRET")
+    google_redirect_uri: str = Field(
+        default="http://localhost:8000/auth/google/callback",
+        env="GOOGLE_REDIRECT_URI",
+    )
+    frontend_url: str = Field(default="http://localhost:5173", env="FRONTEND_URL")
+    backend_cors_origins: str = Field(default="", env="BACKEND_CORS_ORIGINS")
 
     # ML Models directory (inside backend/app/ml/models/)
     ml_model_dir: str = "./app/ml/models"
 
-    # SMTP Email (leave blank for DEV MODE — prints to console)
-    smtp_host: str = ""
-    smtp_port: int = 465
-    smtp_user: str = ""
-    smtp_pass: str = ""
+    # Email service (Resend API or SMTP fallback)
+    resend_api_key: Optional[str] = Field(default="", env="RESEND_API_KEY")
+    smtp_host: Optional[str] = Field(default="", env="SMTP_HOST")
+    smtp_port: int = Field(default=465, env="SMTP_PORT")
+    smtp_user: Optional[str] = Field(default="", env="SMTP_USER")
+    smtp_pass: Optional[str] = Field(default="", env="SMTP_PASS")
+    smtp_from: Optional[str] = Field(default="noreply@globalpathways.ai", env="SMTP_FROM")
 
     # Resume uploads (local dev mode — stored in backend/uploads/)
     upload_dir: str = "./uploads"
     otp_expire_minutes: int = 15
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+
+    @property
+    def cors_origins(self) -> list[str]:
+        configured = [
+            origin.strip().rstrip("/")
+            for origin in self.backend_cors_origins.split(",")
+            if origin.strip()
+        ]
+        defaults = [
+            self.frontend_url,
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:4173",
+            "http://127.0.0.1:4173",
+            "https://globalpathways.ai",
+            "https://www.globalpathways.ai",
+            "https://global-ai-pathways-2-1.onrender.com",
+        ]
+        return list(dict.fromkeys(origin.rstrip("/") for origin in [*configured, *defaults] if origin))
 
 
 

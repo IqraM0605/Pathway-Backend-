@@ -1,113 +1,232 @@
 import requests
-from .search_service import search_market_data
+
+from .profile_service import analyze_profile
+from .search_planner import build_search_queries
+from .search_optimizer import optimize_queries
+from .search_service import search_multiple_queries
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
 
 def get_recommendation(student_data):
 
-    career = student_data.get("preferredCareer", "")
+    # STEP 1 - Analyze profile
+    profile = analyze_profile(student_data)
 
-    # Search live market data
-    search1 = search_market_data(
-        f"{career} job demand by country"
-    )
+    # STEP 2 - Build search queries
+    queries = build_search_queries(profile)
 
-    search2 = search_market_data(
-        f"{career} average salary by country"
-    )
+    # STEP 3 - Optimize search queries
+    queries = optimize_queries(profile, queries)
 
-    search3 = search_market_data(
-        "best immigration countries for skilled workers"
-    )
+    print("\n========== SEARCH QUERIES ==========\n")
+    for q in queries:
+        print("-", q)
+    print("\n====================================\n")
 
-    search4 = search_market_data(
-        f"{career} future outlook 2030"
-    )
+    # STEP 4 - Web Search
+    market_data = search_multiple_queries(queries)
 
-    # Extract useful content only
-    market_data = ""
+    print("\n========== MARKET DATA ==========\n")
+    print(market_data)
+    print("\n=================================\n")
 
-    for item in search1[:3]:
-        market_data += item.get("content", "") + "\n"
-
-    for item in search2[:3]:
-        market_data += item.get("content", "") + "\n"
-
-    for item in search3[:3]:
-        market_data += item.get("content", "") + "\n"
-
-    for item in search4[:3]:
-        market_data += item.get("content", "") + "\n"
-
-    # Debug print
-    print("========== MARKET DATA ==========")
-    print(market_data[:3000])
-    print("=================================")
-
+    # STEP 5 - Prompt
     prompt = f"""
-You are a world-class international career advisor.
+You are GlobalPathways AI.
 
-Student Profile:
+You are an international education, immigration and career consultant.
+
+Never guess.
+
+Always use the provided web search information.
+
+------------------------------------------------
+
+STUDENT PROFILE
+
 {student_data}
 
-Market Data:
+------------------------------------------------
+
+ANALYZED PROFILE
+
+{profile}
+
+------------------------------------------------
+
+LATEST WEB SEARCH DATA
+
 {market_data}
 
-IMPORTANT:
+------------------------------------------------
 
-Use ONLY the market data provided.
+YOUR TASK
 
-Do not invent facts.
+Recommend the BEST THREE COUNTRIES for this user.
 
-Rank countries based on:
+The recommendation MUST depend on:
 
-- Job demand
-- Salary
-- Immigration friendliness
-- Future outlook
-- ROI
+- Education
+- Academic CGPA / GPA
+- Current Profession
+- Current Status
+- Preferred Career
+- Career Direction
+- Study or Work Preference
+- Budget
+- Financial Goal
+- Timeline
+- Lifestyle Preferences
+- Risk Tolerance
+- Preferred Countries
+- Priorities
+- Latest Job Market
+- Latest Salary Trends
+- Latest Immigration Rules
+- Latest University Rankings
+- Latest Cost of Living
+- Latest Scholarships
+- Latest Work Visa Policies
+- Latest PR Opportunities
 
-Output exactly:
+------------------------------------------------
 
-Rank 1:
-Country:
-Match Score:
-Study Path:
-Career Path:
-Cost:
-Expected Salary:
-ROI:
-Risk:
-PR:
-Timeline:
-Reasoning:
+IMPORTANT
 
-Rank 2:
-Country:
-Match Score:
-Study Path:
-Career Path:
-Cost:
-Expected Salary:
-ROI:
-Risk:
-PR:
-Timeline:
-Reasoning:
+Do NOT simply recommend USA every time.
 
-Rank 3:
-Country:
-Match Score:
-Study Path:
-Career Path:
-Cost:
-Expected Salary:
-ROI:
-Risk:
-PR:
-Timeline:
-Reasoning:
+Use the student's priorities.
+
+If the user wants Career Transition,
+recommend countries suitable for career transitions.
+
+If the user wants Higher Studies,
+recommend the best study destinations.
+
+If the user wants Job Abroad,
+recommend countries with the highest hiring demand.
+
+If the budget is low,
+recommend affordable countries.
+
+If ROI is important,
+prioritize ROI.
+
+If Safety is important,
+prioritize safety.
+
+If Work-Life Balance is important,
+prioritize work-life balance.
+
+If PR is important,
+prioritize immigration-friendly countries.
+
+------------------------------------------------
+
+OUTPUT FORMAT
+
+Rank 1
+
+Country
+
+Match Score
+
+Study Path
+
+Career Path
+
+Estimated Tuition
+
+Estimated Living Cost
+
+Expected Salary
+
+ROI
+
+Risk
+
+PR Opportunities
+
+Timeline
+
+Reasoning
+
+------------------------------------
+
+Rank 2
+
+Country
+
+Match Score
+
+Study Path
+
+Career Path
+
+Estimated Tuition
+
+Estimated Living Cost
+
+Expected Salary
+
+ROI
+
+Risk
+
+PR Opportunities
+
+Timeline
+
+Reasoning
+
+------------------------------------
+
+Rank 3
+
+Country
+
+Match Score
+
+Study Path
+
+Career Path
+
+Estimated Tuition
+
+Estimated Living Cost
+
+Expected Salary
+
+ROI
+
+Risk
+
+PR Opportunities
+
+Timeline
+
+Reasoning
+
+------------------------------------
+
+Finally provide a comparison table including:
+
+Country
+
+Tuition
+
+Salary
+
+ROI
+
+Risk
+
+PR
+
+Overall Winner
+
+Use only recent web search information.
 """
 
     response = requests.post(

@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from datetime import datetime, timezone
 
 from ..core.database import get_db
 from ..core.config import settings
@@ -15,16 +16,26 @@ from ..services.email_service import (
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
+def is_otp_expired(created_at: datetime) -> bool:
+    """Check if OTP has expired based on config expiry time."""
+    if not created_at:
+        return True
+    elapsed_minutes = (datetime.now(timezone.utc) - created_at).total_seconds() / 60
+    return elapsed_minutes > settings.otp_expire_minutes
+
+
 # ── Signup (sends OTP) ────────────────────────────────────────────────────────
 
 @router.post("/signup", status_code=201)
-def signup(data: SignupRequest, db: Session = Depends(get_db)):
-    """Register user and send verification OTP to email."""
+def signup(data: SignupRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    """Register user and send verification OTP to email (non-blocking)."""
     user = auth_service.create_user(db, data)
     otp = generate_otp()
     user.verification_code = otp
+    user.verification_code_created = datetime.now(timezone.utc)
     db.commit()
-    send_verification_otp(user.email, user.first_name or "there", otp)
+    # Send email in background — don't block the response
+    background_tasks.add_task(send_verification_otp, user.email, user.first_name or "there", otp)
     return {"message": "Account created. Please check your email for a 6-digit verification code."}
 
 
@@ -45,11 +56,22 @@ def verify_email(data: VerifyEmailRequest, db: Session = Depends(get_db)):
         # Already verified — just return a token
         token = auth_service.generate_token(user)
         return TokenResponse(access_token=token, user=UserPublic.model_validate(user))
+    
+    # Check if OTP exists and is valid
+    if not user.verification_code:
+        raise HTTPException(status_code=400, detail="No verification code found. Please sign up again.")
+    
+    # Check if OTP is expired
+    if is_otp_expired(user.verification_code_created):
+        raise HTTPException(status_code=400, detail="Verification code has expired. Please request a new one.")
+    
+    # Verify OTP matches
     if user.verification_code != data.code:
         raise HTTPException(status_code=400, detail="Invalid verification code")
 
     user.email_verified = True
     user.verification_code = None
+    user.verification_code_created = None
     db.commit()
     db.refresh(user)
 
@@ -80,15 +102,17 @@ class ForgotPasswordRequest(BaseModel):
     email: str
 
 @router.post("/forgot-password")
-def forgot_password(data: ForgotPasswordRequest, db: Session = Depends(get_db)):
+def forgot_password(data: ForgotPasswordRequest, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     from ..models.user import User
     user = db.query(User).filter(User.email == data.email).first()
     # Always return 200 to prevent email enumeration
     if user:
         otp = generate_otp()
         user.reset_code = otp
+        user.reset_code_created = datetime.now(timezone.utc)
         db.commit()
-        send_password_reset(user.email, user.first_name or "there", otp)
+        # Send email in background — don't block the response
+        background_tasks.add_task(send_password_reset, user.email, user.first_name or "there", otp)
     return {"message": "If that email exists, a password reset code has been sent."}
 
 
@@ -104,13 +128,22 @@ def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
     from ..models.user import User
     from ..core.security import hash_password
     user = db.query(User).filter(User.email == data.email).first()
-    if not user or user.reset_code != data.code:
-        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+    if not user or not user.reset_code:
+        raise HTTPException(status_code=400, detail="No password reset request found")
+    
+    # Check if reset code is expired
+    if is_otp_expired(user.reset_code_created):
+        raise HTTPException(status_code=400, detail="Reset code has expired. Please request a new one.")
+    
+    if user.reset_code != data.code:
+        raise HTTPException(status_code=400, detail="Invalid reset code")
+    
     if len(data.new_password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
 
     user.hashed_password = hash_password(data.new_password)
     user.reset_code = None
+    user.reset_code_created = None
     db.commit()
     return {"message": "Password has been reset successfully. You can now log in."}
 

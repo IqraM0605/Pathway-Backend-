@@ -41,6 +41,8 @@ CREATE DATABASE globalpathways;
 cp .env.example .env
 # Edit .env with your DATABASE_URL, SECRET_KEY, and Google OAuth credentials
 ```
+For local laptop runs, keep `FRONTEND_URL=http://localhost:5173` and `DATABASE_URL` pointed at your local PostgreSQL database.
+For hosted runs, set `FRONTEND_URL`, `DATABASE_URL`, `GOOGLE_REDIRECT_URI`, and `BACKEND_CORS_ORIGINS` in your hosting provider environment.
 
 ### 3. Install dependencies
 ```bash

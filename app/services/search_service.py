@@ -1,14 +1,54 @@
-from tavily import TavilyClient
+import os
+import requests
 
-API_KEY = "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"
+TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
-client = TavilyClient(api_key=API_KEY)
 
 def search_market_data(query):
-    response = client.search(
-        query=query,
-        search_depth="advanced",
-        max_results=5
-    )
 
-    return response["results"]
+    if not TAVILY_API_KEY:
+        return []
+
+    url = "https://api.tavily.com/search"
+
+    payload = {
+        "api_key": TAVILY_API_KEY,
+        "query": query,
+        "search_depth": "advanced",
+        "max_results": 5
+    }
+
+    try:
+
+        response = requests.post(
+            url,
+            json=payload,
+            timeout=60
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        return data.get("results", [])
+
+    except Exception as e:
+
+        print("Search Error:", e)
+
+        return []
+
+
+def search_multiple_queries(queries):
+
+    all_results = []
+
+    for query in queries:
+
+        print(f"\nSearching: {query}")
+
+        results = search_market_data(query)
+
+        all_results.extend(results)
+
+    return all_results
