@@ -1,114 +1,204 @@
-from typing import List, Dict
+"""
+search_optimizer.py
+
+Optimizes search queries before sending them to Tavily.
+
+Goals:
+- Remove duplicates
+- Remove weak queries
+- Prioritize high-value searches
+- Limit total Tavily searches
+"""
 
 
-MAX_SEARCHES = 12
+from typing import List
 
 
-def optimize_queries(profile: Dict, queries: List[str]) -> List[str]:
-    """
-    Prioritize the most valuable searches
-    while keeping Tavily usage low.
-    """
+MAX_SEARCHES = 25
 
-    priorities = [p.lower() for p in profile.get("priorities", [])]
 
-    scored = []
+HIGH_PRIORITY_KEYWORDS = [
 
-    for query in queries:
+    "salary",
 
-        score = 1
+    "jobs",
 
-        q = query.lower()
+    "hiring",
 
-        # Career related
-        if "salary" in q:
-            score += 8
+    "demand",
 
-        if "job" in q:
-            score += 8
+    "visa",
 
-        if "demand" in q:
-            score += 8
+    "immigration",
 
-        if "visa" in q:
-            score += 7
+    "pr",
 
-        if "immigration" in q:
-            score += 7
+    "economy",
 
-        if "pr" in q:
-            score += 7
+    "inflation",
 
-        if "scholarship" in q:
-            score += 6
+    "recession",
 
-        if "university" in q:
-            score += 6
+    "gdp",
 
-        if "roi" in q:
-            score += 6
+    "housing",
 
-        if "cost" in q:
-            score += 6
+    "cost of living",
 
-        if "living" in q:
-            score += 6
+    "scholarships",
 
-        if "future" in q:
-            score += 6
+    "universities",
 
-        if "skills" in q:
-            score += 5
+    "ranking",
 
-        if "healthcare" in q:
-            score += 4
+    "future jobs",
 
-        if "safety" in q:
-            score += 4
+    "oecd",
 
-        if "work life" in q:
-            score += 4
+    "world bank",
 
-        # User priorities
+    "imf",
 
-        if "salary" in priorities and "salary" in q:
-            score += 15
+    "labour shortage"
 
-        if "roi" in priorities and "roi" in q:
-            score += 15
+]
 
-        if "pr" in priorities and ("visa" in q or "immigration" in q):
-            score += 15
 
-        if "budget" in priorities and (
-            "cost" in q or "living" in q or "tuition" in q
-        ):
-            score += 15
+LOW_PRIORITY_KEYWORDS = [
 
-        if "safety" in priorities and "safety" in q:
-            score += 15
+    "happiness",
 
-        if "work life balance" in priorities and "work life" in q:
-            score += 15
+    "healthcare",
 
-        scored.append((score, query))
+    "quality of life",
 
-    scored.sort(reverse=True)
+    "student satisfaction"
 
-    final_queries = []
+]
+
+
+def score_query(query: str):
+
+    score = 0
+
+    query = query.lower()
+
+    for keyword in HIGH_PRIORITY_KEYWORDS:
+
+        if keyword in query:
+
+            score += 10
+
+    for keyword in LOW_PRIORITY_KEYWORDS:
+
+        if keyword in query:
+
+            score += 2
+
+    return score
+
+
+def optimize_queries(profile, queries: List[str]) -> List[str]:
+
+    unique = []
 
     seen = set()
 
-    for score, query in scored:
+    for query in queries:
 
-        if query not in seen:
+        query = query.strip()
 
-            final_queries.append(query)
+        if not query:
 
-            seen.add(query)
+            continue
 
-        if len(final_queries) >= MAX_SEARCHES:
+        if query.lower() in seen:
 
-            break
+            continue
 
-    return final_queries
+        seen.add(query.lower())
+
+        unique.append(query)
+
+    scored = []
+
+    for query in unique:
+
+        scored.append(
+
+            (
+
+                score_query(query),
+
+                query
+
+            )
+
+        )
+
+    scored.sort(
+
+        key=lambda x: x[0],
+
+        reverse=True
+
+    )
+
+    optimized = [
+
+        q
+
+        for score, q in scored
+
+    ]
+
+    # Always keep country comparison searches
+    important = []
+
+    country = profile.get("preferred_country", "")
+
+    if country:
+
+        important.append(
+
+            f"{country} recession latest"
+
+        )
+
+        important.append(
+
+            f"{country} inflation rate"
+
+        )
+
+        important.append(
+
+            f"{country} work visa updates"
+
+        )
+
+        important.append(
+
+            f"{country} immigration policy"
+
+        )
+
+        important.append(
+
+            f"{country} job market"
+
+        )
+
+    final = []
+
+    seen = set()
+
+    for query in important + optimized:
+
+        if query.lower() not in seen:
+
+            seen.add(query.lower())
+
+            final.append(query)
+
+    return final[:MAX_SEARCHES]

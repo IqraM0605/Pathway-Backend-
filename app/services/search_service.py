@@ -1,5 +1,9 @@
 import os
 import requests
+from dotenv import load_dotenv
+
+# Load variables from .env
+load_dotenv()
 
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
@@ -7,6 +11,7 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 def search_market_data(query):
 
     if not TAVILY_API_KEY:
+        print("❌ TAVILY_API_KEY not found.")
         return []
 
     url = "https://api.tavily.com/search"

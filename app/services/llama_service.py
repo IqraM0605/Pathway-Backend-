@@ -1,241 +1,216 @@
+import json
 import requests
 
 from .profile_service import analyze_profile
 from .search_planner import build_search_queries
 from .search_optimizer import optimize_queries
 from .search_service import search_multiple_queries
+from .knowledge_builder import build_knowledge_base
+from .prompt_builder import build_prompt
+from .response_parser import parse_llm_response
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
 
 def get_recommendation(student_data):
 
-    # STEP 1 - Analyze profile
+    print("\n==========================================")
+    print("      GLOBALPATHWAYS AI ENGINE")
+    print("==========================================\n")
+
+    # -------------------------------------------------
+    # STEP 1
+    # -------------------------------------------------
+
+    print("STEP 1 : Profile Analysis")
+
     profile = analyze_profile(student_data)
 
-    # STEP 2 - Build search queries
+    print("✓ Profile Generated\n")
+
+    # -------------------------------------------------
+    # STEP 2
+    # -------------------------------------------------
+
+    print("STEP 2 : Search Planning")
+
     queries = build_search_queries(profile)
 
-    # STEP 3 - Optimize search queries
     queries = optimize_queries(profile, queries)
 
-    print("\n========== SEARCH QUERIES ==========\n")
+    print(f"\nOptimized Queries : {len(queries)}\n")
+
     for q in queries:
         print("-", q)
-    print("\n====================================\n")
 
-    # STEP 4 - Web Search
-    market_data = search_multiple_queries(queries)
+    print()
 
-    print("\n========== MARKET DATA ==========\n")
-    print(market_data)
-    print("\n=================================\n")
+    # -------------------------------------------------
+    # STEP 3
+    # -------------------------------------------------
 
-    # STEP 5 - Prompt
-    prompt = f"""
-You are GlobalPathways AI.
+    print("STEP 3 : Live Web Search")
 
-You are an international education, immigration and career consultant.
+    search_results = search_multiple_queries(queries)
 
-Never guess.
+    print(f"\nCollected {len(search_results)} search results.\n")
 
-Always use the provided web search information.
+    # -------------------------------------------------
+    # STEP 4
+    # -------------------------------------------------
 
-------------------------------------------------
+    print("STEP 4 : Knowledge Builder")
 
-STUDENT PROFILE
+    knowledge = build_knowledge_base(search_results)
 
-{student_data}
+    print()
 
-------------------------------------------------
+    for section, values in knowledge.items():
 
-ANALYZED PROFILE
+        if section == "sources":
+            continue
 
-{profile}
+        print(f"{section:<25}{len(values)}")
 
-------------------------------------------------
+    print()
 
-LATEST WEB SEARCH DATA
+    # -------------------------------------------------
+    # STEP 5
+    # -------------------------------------------------
 
-{market_data}
+    print("STEP 5 : Prompt Builder")
 
-------------------------------------------------
+    prompt = build_prompt(
 
-YOUR TASK
+        student_data=student_data,
 
-Recommend the BEST THREE COUNTRIES for this user.
+        profile=profile,
 
-The recommendation MUST depend on:
+        knowledge=knowledge
 
-- Education
-- Academic CGPA / GPA
-- Current Profession
-- Current Status
-- Preferred Career
-- Career Direction
-- Study or Work Preference
-- Budget
-- Financial Goal
-- Timeline
-- Lifestyle Preferences
-- Risk Tolerance
-- Preferred Countries
-- Priorities
-- Latest Job Market
-- Latest Salary Trends
-- Latest Immigration Rules
-- Latest University Rankings
-- Latest Cost of Living
-- Latest Scholarships
-- Latest Work Visa Policies
-- Latest PR Opportunities
-
-------------------------------------------------
-
-IMPORTANT
-
-Do NOT simply recommend USA every time.
-
-Use the student's priorities.
-
-If the user wants Career Transition,
-recommend countries suitable for career transitions.
-
-If the user wants Higher Studies,
-recommend the best study destinations.
-
-If the user wants Job Abroad,
-recommend countries with the highest hiring demand.
-
-If the budget is low,
-recommend affordable countries.
-
-If ROI is important,
-prioritize ROI.
-
-If Safety is important,
-prioritize safety.
-
-If Work-Life Balance is important,
-prioritize work-life balance.
-
-If PR is important,
-prioritize immigration-friendly countries.
-
-------------------------------------------------
-
-OUTPUT FORMAT
-
-Rank 1
-
-Country
-
-Match Score
-
-Study Path
-
-Career Path
-
-Estimated Tuition
-
-Estimated Living Cost
-
-Expected Salary
-
-ROI
-
-Risk
-
-PR Opportunities
-
-Timeline
-
-Reasoning
-
-------------------------------------
-
-Rank 2
-
-Country
-
-Match Score
-
-Study Path
-
-Career Path
-
-Estimated Tuition
-
-Estimated Living Cost
-
-Expected Salary
-
-ROI
-
-Risk
-
-PR Opportunities
-
-Timeline
-
-Reasoning
-
-------------------------------------
-
-Rank 3
-
-Country
-
-Match Score
-
-Study Path
-
-Career Path
-
-Estimated Tuition
-
-Estimated Living Cost
-
-Expected Salary
-
-ROI
-
-Risk
-
-PR Opportunities
-
-Timeline
-
-Reasoning
-
-------------------------------------
-
-Finally provide a comparison table including:
-
-Country
-
-Tuition
-
-Salary
-
-ROI
-
-Risk
-
-PR
-
-Overall Winner
-
-Use only recent web search information.
-"""
-
-    response = requests.post(
-        OLLAMA_URL,
-        json={
-            "model": "llama3.1:8b",
-            "prompt": prompt,
-            "stream": False
-        }
     )
 
-    return response.json()["response"]
+    print("✓ Prompt Ready\n")
+
+    # -------------------------------------------------
+    # STEP 6
+    # -------------------------------------------------
+
+    print("STEP 6 : Sending to Ollama\n")
+
+    try:
+
+        response = requests.post(
+
+            OLLAMA_URL,
+
+            json={
+
+                "model": "llama3.1:8b",
+
+                "prompt": prompt,
+
+                "stream": False
+
+            },
+
+            timeout=300
+
+        )
+
+        response.raise_for_status()
+
+        result = response.json()
+
+        ai_response = result.get("response", "")
+
+        print("✓ LLM Response Received\n")        # -------------------------------------------------
+        # STEP 7
+        # -------------------------------------------------
+
+        print("STEP 7 : Parsing Response")
+
+        cleaned = ai_response.strip()
+
+        # Remove markdown if LLM returns ```json
+        if cleaned.startswith("```json"):
+            cleaned = cleaned.replace("```json", "")
+            cleaned = cleaned.replace("```", "")
+            cleaned = cleaned.strip()
+
+        elif cleaned.startswith("```"):
+            cleaned = cleaned.replace("```", "")
+            cleaned = cleaned.strip()
+
+        try:
+
+            parsed = json.loads(cleaned)
+
+            print("✓ JSON Parsed Successfully")
+
+        except Exception as parse_error:
+
+            print("\n⚠ JSON Parsing Failed")
+            print(parse_error)
+
+            return {
+                "success": False,
+                "error": "LLM returned invalid JSON.",
+                "raw_response": ai_response
+            }
+
+        # -------------------------------------------------
+        # STEP 8
+        # -------------------------------------------------
+
+        print("STEP 8 : Attaching Sources")
+
+        parsed["sources"] = knowledge.get("sources", [])
+
+        # -------------------------------------------------
+        # STEP 9
+        # -------------------------------------------------
+
+        print("STEP 9 : Normalizing Response")
+
+        parsed = parse_llm_response(parsed)
+
+        print("✓ Response Normalized")
+
+        # -------------------------------------------------
+        # STEP 10
+        # -------------------------------------------------
+
+        print("\n========== FINAL AI RESPONSE ==========\n")
+
+        print(json.dumps(parsed, indent=4))
+
+        print("\n=======================================\n")
+
+        print("✓ Pipeline Completed Successfully\n")
+
+        return parsed
+
+    except requests.exceptions.Timeout:
+
+        return {
+            "success": False,
+            "error": "Ollama request timed out."
+        }
+
+    except requests.exceptions.ConnectionError:
+
+        return {
+            "success": False,
+            "error": "Unable to connect to Ollama. Make sure Ollama is running."
+        }
+
+    except Exception as e:
+
+        print("\nUnexpected Error")
+        print(e)
+
+        return {
+            "success": False,
+            "error": str(e)
+        }

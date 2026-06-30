@@ -1,181 +1,308 @@
-from typing import Dict, List
+"""
+search_planner.py
+
+Creates intelligent search queries based on the student's
+profile and career goals.
+
+This is the brain behind Tavily search.
+"""
+
+from typing import List
 
 
-def build_search_queries(profile: Dict) -> List[str]:
+def build_search_queries(profile) -> List[str]:
 
     queries = []
 
-    career = profile.get("preferredCareer", "")
-    field = profile.get("field", "")
-    countries = profile.get("preferredCountries", [])
-    work = profile.get("workOrStudy", "")
-    profile_type = profile.get("profileType", "")
-    priorities = profile.get("priorities", [])
-    financial_goal = profile.get("financialGoal", "")
-    budget = profile.get("budgetLevel", "")
+    # ----------------------------
+    # Basic Information
+    # ----------------------------
+
+    career = profile.get("preferred_career", "")
+    country = profile.get("preferred_country", "")
+    university = profile.get("preferred_university", "")
+    study_or_work = profile.get("study_or_work", "")
+    budget = profile.get("budget", "")
     timeline = profile.get("timeline", "")
-    lifestyle = profile.get("lifestyle", [])
+    current_profession = profile.get("current_profession", "")
+    career_direction = profile.get("career_direction", "")
 
-    # -----------------------------------
-    # Core Career Searches
-    # -----------------------------------
+    # ----------------------------
+    # Career Searches
+    # ----------------------------
 
-    queries.extend([
-        f"{career} jobs demand by country 2026",
-        f"{career} average salary by country 2026",
-        f"{career} future outlook 2030",
-        f"best countries for {career}",
-        f"{career} shortage occupation list"
-    ])
-
-    # -----------------------------------
-    # Study Searches
-    # -----------------------------------
-
-    if "study" in work.lower():
+    if career:
 
         queries.extend([
-            f"best universities for {career}",
-            f"{career} master's scholarships",
-            f"{career} tuition fees by country",
-            f"{career} post study work visa",
-            f"{career} graduate employability"
+
+            f"{career} jobs worldwide 2026",
+
+            f"{career} demand by country",
+
+            f"{career} highest paying countries",
+
+            f"{career} future demand OECD",
+
+            f"{career} salary comparison by country",
+
+            f"{career} hiring trends",
+
+            f"{career} labour shortage countries",
+
+            f"{career} remote work opportunities"
+
         ])
 
-    # -----------------------------------
-    # Work Searches
-    # -----------------------------------
+    # ----------------------------
+    # Country Searches
+    # ----------------------------
 
-    if "work" in work.lower():
+    if country:
 
         queries.extend([
-            f"{career} hiring countries",
-            f"{career} work visa",
-            f"{career} immigration pathways",
-            f"{career} PR opportunities",
-            f"{career} work permit"
+
+            f"{country} economy outlook 2026",
+
+            f"{country} recession latest",
+
+            f"{country} inflation rate",
+
+            f"{country} unemployment rate",
+
+            f"{country} GDP growth forecast",
+
+            f"{country} cost of living",
+
+            f"{country} average rent",
+
+            f"{country} tax rate",
+
+            f"{country} healthcare ranking",
+
+            f"{country} safety ranking",
+
+            f"{country} happiness index",
+
+            f"{country} quality of life"
+
         ])
 
-    # -----------------------------------
-    # Career Switch
-    # -----------------------------------
+    # ----------------------------
+    # Visa Searches
+    # ----------------------------
 
-    if profile_type == "Career Switcher":
+    if country:
 
         queries.extend([
-            f"{field} to {career} career transition",
-            f"{career} conversion master's",
-            f"{career} bootcamps",
-            f"{career} beginner roadmap",
-            f"countries accepting career changers in {career}"
+
+            f"{country} student visa updates",
+
+            f"{country} work visa updates",
+
+            f"{country} immigration policy",
+
+            f"{country} permanent residency pathway",
+
+            f"{country} PR latest rules",
+
+            f"{country} visa processing time",
+
+            f"{country} visa rejection rate"
+
         ])
 
-    # -----------------------------------
-    # Budget
-    # -----------------------------------
+    # ----------------------------
+    # University Searches
+    # ----------------------------
 
-    if budget == "Low":
+    if university:
 
         queries.extend([
-            f"affordable countries for {career}",
-            f"cheap universities for {career}",
-            f"{career} scholarships",
-            f"low cost living countries"
+
+            f"{university} QS ranking",
+
+            f"{university} graduate salary",
+
+            f"{university} scholarships",
+
+            f"{university} employability ranking",
+
+            f"{university} tuition fees",
+
+            f"{university} student satisfaction"
+
         ])
 
-    # -----------------------------------
-    # Financial Goal
-    # -----------------------------------
+    # ----------------------------
+    # Better Universities
+    # ----------------------------
 
-    if financial_goal:
+    if career:
 
         queries.append(
-            f"best ROI countries for {career}"
+
+            f"best universities for {career}"
+
         )
 
-    # -----------------------------------
+    # ----------------------------
+    # Country Comparison
+    # ----------------------------
+
+    if career:
+
+        queries.extend([
+
+            f"best countries for {career}",
+
+            f"top countries hiring {career}",
+
+            f"highest salary countries for {career}",
+
+            f"best immigration countries for {career}"
+
+        ])
+
+    # ----------------------------
+    # Career Transition
+    # ----------------------------
+
+    if career_direction == "Career Transition":
+
+        queries.extend([
+
+            f"career transition to {career}",
+
+            f"countries supporting career change",
+
+            f"fastest growing {career} careers",
+
+            f"{career} reskilling opportunities"
+
+        ])
+
+    # ----------------------------
+    # Study Abroad
+    # ----------------------------
+
+    if study_or_work.lower() == "study":
+
+        queries.extend([
+
+            "best student countries",
+
+            "highest scholarship countries",
+
+            "cheapest universities",
+
+            "highest graduate employability",
+
+            "best post study work visa"
+
+        ])
+
+    # ----------------------------
+    # Work Abroad
+    # ----------------------------
+
+    if study_or_work.lower() == "work":
+
+        queries.extend([
+
+            "best work visa countries",
+
+            "highest paying countries",
+
+            "countries with labour shortage",
+
+            "countries hiring international professionals",
+
+            "easy PR countries"
+
+        ])
+
+    # ----------------------------
+    # Budget
+    # ----------------------------
+
+    if budget:
+
+        queries.extend([
+
+            f"countries under budget {budget}",
+
+            "affordable countries for international students",
+
+            "lowest tuition countries",
+
+            "lowest cost of living countries"
+
+        ])
+
+    # ----------------------------
     # Timeline
-    # -----------------------------------
+    # ----------------------------
 
     if timeline:
 
         queries.append(
-            f"fastest study to work pathway {career}"
+
+            f"countries accepting applications {timeline}"
+
         )
 
-    # -----------------------------------
-    # Lifestyle
-    # -----------------------------------
+    # ----------------------------
+    # Current Profession
+    # ----------------------------
 
-    for item in lifestyle:
-
-        queries.append(
-            f"best countries {item} for professionals"
-        )
-
-    # -----------------------------------
-    # Priorities
-    # -----------------------------------
-
-    priority_map = {
-        "Safety & Crime Rates":
-            "safest countries for international students",
-
-        "Work Life Balance":
-            "best work life balance countries",
-
-        "Financial Goals":
-            f"highest paying countries for {career}",
-
-        "Staying in My Financial Budget":
-            f"affordable countries for {career}",
-
-        "Life Style & Happiness Index":
-            "happiest countries",
-
-        "Changing Careers":
-            f"career transition opportunities {career}",
-
-        "Preferred Country":
-            "best immigration countries",
-
-        "Staying in My Timeline":
-            f"fastest immigration pathways {career}"
-    }
-
-    for priority in priorities:
-
-        if priority in priority_map:
-
-            queries.append(priority_map[priority])
-
-    # -----------------------------------
-    # Preferred Countries
-    # -----------------------------------
-
-    for country in countries:
+    if current_profession:
 
         queries.extend([
-            f"{career} jobs in {country}",
-            f"{career} salary in {country}",
-            f"{country} immigration",
-            f"{country} universities"
+
+            f"{current_profession} international demand",
+
+            f"{current_profession} licensing requirements abroad"
+
         ])
 
-    # -----------------------------------
+    # ----------------------------
+    # Global Reports
+    # ----------------------------
+
+    queries.extend([
+
+        "OECD future jobs report",
+
+        "World Economic Forum future of jobs",
+
+        "QS World University Rankings",
+
+        "Times Higher Education Rankings",
+
+        "World Bank economy report",
+
+        "IMF economic outlook",
+
+        "Numbeo cost of living index"
+
+    ])
+
+    # ----------------------------
     # Remove duplicates
-    # -----------------------------------
+    # ----------------------------
 
     unique = []
 
     seen = set()
 
-    for q in queries:
+    for query in queries:
 
-        if q not in seen:
+        query = query.strip()
 
-            unique.append(q)
+        if query.lower() not in seen:
 
-            seen.add(q)
+            seen.add(query.lower())
+
+            unique.append(query)
 
     return unique

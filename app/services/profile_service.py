@@ -1,121 +1,164 @@
-from typing import Dict
+"""
+profile_service.py
+
+Creates a structured profile from onboarding data.
+Used by the AI search planner.
+"""
 
 
-def analyze_profile(student: Dict) -> Dict:
-    """
-    Converts raw onboarding data into an intelligent profile
-    used by the search planner and LLM.
-    """
+def analyze_profile(student):
 
-    education = student.get("educationLevel", "")
-    cgpa = student.get("cgpa", "")
-    field = student.get("fieldOfStudy", "")
+    education = student.get("educationalDetails", {})
 
-    current_status = student.get("currentStatus", "")
-    current_role = student.get("currentRole", "")
+    # ----------------------------
+    # Education
+    # ----------------------------
+
+    degree = education.get("highestEducation", "")
+
+    field = education.get("fieldOfStudy", "")
+
+    cgpa = (
+        education.get("cgpa")
+        or education.get("gpa")
+        or ""
+    )
+
+    institution = education.get("institution", "")
+
+    # ----------------------------
+    # Career
+    # ----------------------------
 
     preferred_career = student.get("preferredCareer", "")
-    career_direction = student.get("careerDirection", "")
 
-    work_or_study = student.get("preferWorkOrStudy", "")
+    current_role = student.get("currentRole", "")
 
-    budget = student.get("loanCapacity", "")
-    savings = student.get("currentSavings", "")
+    current_status = student.get("currentStatus", "")
 
-    timeline = student.get("timeAvailability", "")
+    years_experience = student.get("yearsExperience", 0)
 
-    financial_goal = student.get("financialGoals", "")
+    skills = student.get("skills", [])
 
-    countries = student.get("preferredCountries", [])
+    # ----------------------------
+    # Preferences
+    # ----------------------------
 
-    priorities = student.get("priorities", [])
+    preferred_countries = student.get(
+        "preferredCountries",
+        []
+    )
 
-    lifestyle = student.get("lifestyle", [])
+    preferred_universities = student.get(
+        "preferredUniversities",
+        []
+    )
 
-    universities = student.get("preferredUniversities", [])
+    study_or_work = student.get(
+        "preferWorkOrStudy",
+        ""
+    )
 
-    risk = student.get("riskTolerance", 5)
+    financial_goal = student.get(
+        "financialGoals",
+        ""
+    )
 
-    # --------------------------
-    # Detect profile type
-    # --------------------------
+    budget = student.get(
+        "loanCapacity",
+        ""
+    )
 
-    profile_type = "General Student"
+    priorities = student.get(
+        "priorities",
+        []
+    )
 
-    if "career transition" in career_direction.lower():
-        profile_type = "Career Switcher"
+    lifestyle = student.get(
+        "lifestyle",
+        []
+    )
 
-    elif "pivot" in career_direction.lower():
-        profile_type = "Career Switcher"
+    risk = student.get(
+        "riskTolerance",
+        5
+    )
 
-    elif "study" in work_or_study.lower():
-        profile_type = "Higher Studies"
+    timeline = student.get(
+        "timeAvailability",
+        ""
+    )
 
-    elif "work" in work_or_study.lower():
-        profile_type = "Job Seeker"
+    # ----------------------------
+    # Detect Career Direction
+    # ----------------------------
 
-    elif "graduate" in current_status.lower():
-        profile_type = "Fresh Graduate"
+    career_direction = "Undecided"
 
-    elif "employed" in current_status.lower():
-        profile_type = "Working Professional"
+    if study_or_work:
 
-    # --------------------------
-    # Budget category
-    # --------------------------
+        value = study_or_work.lower()
 
-    budget_level = "Medium"
+        if "study" in value:
+            career_direction = "Higher Education"
 
-    budget_text = str(budget).lower()
+        elif "work" in value:
+            career_direction = "Job Abroad"
 
-    if "5" in budget_text or "10" in budget_text:
-        budget_level = "Low"
+    if current_role and preferred_career:
 
-    elif "30" in budget_text or "40" in budget_text or "50" in budget_text:
-        budget_level = "High"
+        if current_role.lower() != preferred_career.lower():
+            career_direction = "Career Transition"
 
-    # --------------------------
-    # Return structured profile
-    # --------------------------
+    # ----------------------------
+    # Profile Dictionary
+    # ----------------------------
 
-    return {
+    profile = {
 
-        "profileType": profile_type,
-
-        "education": education,
-
-        "cgpa": cgpa,
+        "degree": degree,
 
         "field": field,
 
-        "currentStatus": current_status,
+        "cgpa": cgpa,
 
-        "currentRole": current_role,
+        "institution": institution,
 
-        "preferredCareer": preferred_career,
+        "preferred_career": preferred_career,
 
-        "careerDirection": career_direction,
+        "current_profession": current_role,
 
-        "workOrStudy": work_or_study,
+        "current_status": current_status,
+
+        "years_experience": years_experience,
+
+        "skills": skills,
+
+        "preferred_country": preferred_countries[0]
+        if preferred_countries else "",
+
+        "preferred_countries": preferred_countries,
+
+        "preferred_university": preferred_universities[0]
+        if preferred_universities else "",
+
+        "preferred_universities": preferred_universities,
+
+        "study_or_work": study_or_work,
+
+        "financial_goal": financial_goal,
 
         "budget": budget,
 
-        "budgetLevel": budget_level,
-
-        "currentSavings": savings,
-
         "timeline": timeline,
 
-        "financialGoal": financial_goal,
-
-        "preferredCountries": countries,
+        "risk": risk,
 
         "priorities": priorities,
 
         "lifestyle": lifestyle,
 
-        "preferredUniversities": universities,
-
-        "riskTolerance": risk
-
+        "career_direction": career_direction
     }
+
+    return profile

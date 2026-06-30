@@ -44,7 +44,7 @@ student = {
 
     "currentRole": "Student",
 
-    "preferredCareer": "Cyber Security Engineer",
+    "preferredCareer": "Human Resources Manager",
 
     "careerDirection": "Career Transition",
 
@@ -97,7 +97,7 @@ student = {
 
     "preferredCountries": [
 
-        "Canada",
+        "United states",
 
         "Germany",
 
